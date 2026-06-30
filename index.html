@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="TIMEPRO — A world-class futuristic stopwatch with lap tracking, statistics, themes, and export. Built with pure HTML, CSS, and JavaScript." />
+  <meta name="keywords" content="stopwatch, timer, lap timer, futuristic, cyberpunk, premium, TIMEPRO" />
+  <meta name="author" content="TIMEPRO" />
+  <title>TIMEPRO | Futuristic Stopwatch</title>
+
+  <!-- Preconnect to Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <!-- Fonts: Orbitron for display, Space Grotesk for UI, JetBrains Mono for numbers -->
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="page-loading">
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       CANVAS: Animated particle background
+  ═══════════════════════════════════════════════════════════════ -->
+  <canvas id="particle-canvas" aria-hidden="true"></canvas>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       BACKGROUND: Neon orbs & animated lights
+  ═══════════════════════════════════════════════════════════════ -->
+  <div class="bg-layer" aria-hidden="true">
+    <div class="bg-orb bg-orb-1"></div>
+    <div class="bg-orb bg-orb-2"></div>
+    <div class="bg-orb bg-orb-3"></div>
+    <div class="bg-orb bg-orb-4"></div>
+    <div class="bg-grid"></div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       NOTIFICATION TOAST
+  ═══════════════════════════════════════════════════════════════ -->
+  <div id="toast" class="toast" role="alert" aria-live="polite"></div>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       TOP NAVIGATION BAR
+  ═══════════════════════════════════════════════════════════════ -->
+  <header class="navbar" id="navbar" role="banner">
+    <div class="nav-container">
+
+      <!-- Logo -->
+      <a href="#" class="nav-logo" aria-label="TIMEPRO Home">
+        <span class="logo-icon" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+            <circle cx="14" cy="14" r="12" stroke="url(#logoGrad)" stroke-width="2.5"/>
+            <path d="M14 7v7l4.5 4.5" stroke="url(#logoGrad)" stroke-width="2.5" stroke-linecap="round"/>
+            <defs>
+              <linearGradient id="logoGrad" x1="2" y1="2" x2="26" y2="26" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#00F5FF"/>
+                <stop offset="100%" stop-color="#A855F7"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </span>
+        <span class="logo-text">TIME<span class="logo-accent">PRO</span></span>
+      </a>
+
+      <!-- Desktop Navigation -->
+      <nav class="nav-menu" role="navigation" aria-label="Main Navigation">
+        <ul class="nav-links" role="list">
+          <li><a href="#home" class="nav-link active" data-section="home">Home</a></li>
+          <li><a href="#stopwatch" class="nav-link" data-section="stopwatch">Stopwatch</a></li>
+          <li><a href="#lap-history" class="nav-link" data-section="lap-history">Lap History</a></li>
+          <li><a href="#statistics" class="nav-link" data-section="statistics">Statistics</a></li>
+          <li><a href="#themes" class="nav-link" data-section="themes">Themes</a></li>
+          <li><a href="#about" class="nav-link" data-section="about">About</a></li>
+        </ul>
+      </nav>
+
+      <!-- Nav Right Controls -->
+      <div class="nav-controls">
+        <!-- Live Clock -->
+        <div class="nav-clock" id="nav-clock" aria-label="Current time">
+          <span id="nav-time">00:00:00</span>
+        </div>
+
+        <!-- Theme Toggle -->
+        <button class="icon-btn" id="btn-theme-toggle" aria-label="Toggle dark/light mode" title="Toggle Theme (T)">
+          <svg class="icon icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="12" cy="12" r="5"/>
+            <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+            <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+          </svg>
+          <svg class="icon icon-moon hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+
+        <!-- Sound Toggle -->
+        <button class="icon-btn" id="btn-sound-toggle" aria-label="Toggle sound effects" title="Toggle Sound (S)">
+          <svg class="icon icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/>
+          </svg>
+          <svg class="icon icon-sound-off hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>
+          </svg>
+        </button>
+
+        <!-- Fullscreen Toggle -->
+        <button class="icon-btn" id="btn-fullscreen" aria-label="Toggle fullscreen" title="Fullscreen (F)">
+          <svg class="icon icon-fs-enter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+          </svg>
+          <svg class="icon icon-fs-exit hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/>
+          </svg>
+        </button>
+
+        <!-- Mobile Hamburger -->
+        <button class="hamburger" id="hamburger" aria-label="Toggle mobile menu" aria-expanded="false">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Menu Drawer -->
+    <div class="mobile-menu" id="mobile-menu" aria-hidden="true">
+      <ul role="list">
+        <li><a href="#home" class="mobile-nav-link">Home</a></li>
+        <li><a href="#stopwatch" class="mobile-nav-link">Stopwatch</a></li>
+        <li><a href="#lap-history" class="mobile-nav-link">Lap History</a></li>
+        <li><a href="#statistics" class="mobile-nav-link">Statistics</a></li>
+        <li><a href="#themes" class="mobile-nav-link">Themes</a></li>
+        <li><a href="#about" class="mobile-nav-link">About</a></li>
+      </ul>
+    </div>
+  </header>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       MAIN LAYOUT: Three-column dashboard
+  ═══════════════════════════════════════════════════════════════ -->
+  <main class="dashboard" id="home" role="main">
+
+    <!-- ─────────────────────────────────────────────────────────
+         LEFT SIDEBAR
+    ───────────────────────────────────────────────────────── -->
+    <aside class="sidebar sidebar-left" aria-label="Session Info and Shortcuts">
+
+      <!-- Current Session Stats -->
+      <div class="glass-panel" id="session-panel">
+        <div class="panel-header">
+          <span class="panel-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </span>
+          <h2 class="panel-title">Current Session</h2>
+        </div>
+        <div class="session-stats">
+          <div class="stat-row">
+            <span class="stat-label">Elapsed</span>
+            <span class="stat-value" id="stat-elapsed">00:00:00</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Total Laps</span>
+            <span class="stat-value" id="stat-total-laps">0</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Best Lap</span>
+            <span class="stat-value accent-cyan" id="stat-best-lap">--:--</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Worst Lap</span>
+            <span class="stat-value accent-orange" id="stat-worst-lap">--:--</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Avg Lap</span>
+            <span class="stat-value accent-purple" id="stat-avg-lap">--:--</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Keyboard Shortcuts -->
+      <div class="glass-panel" id="shortcuts-panel">
+        <div class="panel-header">
+          <span class="panel-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M16 12h.01M6 16h12"/></svg>
+          </span>
+          <h2 class="panel-title">Shortcuts</h2>
+        </div>
+        <div class="shortcuts-list">
+          <div class="shortcut-row"><kbd>Space</kbd><span>Start / Pause</span></div>
+          <div class="shortcut-row"><kbd>L</kbd><span>Record Lap</span></div>
+          <div class="shortcut-row"><kbd>R</kbd><span>Reset Timer</span></div>
+          <div class="shortcut-row"><kbd>C</kbd><span>Clear History</span></div>
+          <div class="shortcut-row"><kbd>S</kbd><span>Toggle Sound</span></div>
+          <div class="shortcut-row"><kbd>T</kbd><span>Toggle Theme</span></div>
+          <div class="shortcut-row"><kbd>F</kbd><span>Fullscreen</span></div>
+          <div class="shortcut-row"><kbd>Esc</kbd><span>Close Modal</span></div>
+        </div>
+      </div>
+
+      <!-- Upcoming Features -->
+      <div class="glass-panel upcoming-panel">
+        <div class="panel-header">
+          <span class="panel-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          </span>
+          <h2 class="panel-title">Upcoming</h2>
+        </div>
+        <ul class="upcoming-list">
+          <li><span class="upcoming-badge">Soon</span> Cloud Sync</li>
+          <li><span class="upcoming-badge">Soon</span> Themes Market</li>
+          <li><span class="upcoming-badge">Soon</span> Export CSV</li>
+          <li><span class="upcoming-badge">Soon</span> PWA Support</li>
+          <li><span class="upcoming-badge">Soon</span> Pomodoro Mode</li>
+        </ul>
+      </div>
+
+    </aside>
+
+    <!-- ─────────────────────────────────────────────────────────
+         CENTER: Stopwatch + Controls + Laps
+    ───────────────────────────────────────────────────────── -->
+    <section class="center-column" id="stopwatch" aria-label="Stopwatch">
+
+      <!-- Date/Time Banner -->
+      <div class="date-time-banner glass-panel-thin">
+        <span id="current-date" aria-live="off"></span>
+        <span class="date-sep" aria-hidden="true">·</span>
+        <span id="current-time" aria-live="off"></span>
+      </div>
+
+      <!-- Circular Stopwatch -->
+      <div class="watch-container" id="watch-container">
+
+        <!-- Outer decorative rings -->
+        <div class="ring ring-outer" aria-hidden="true">
+          <div class="ring-notch" style="--n:0"></div>
+          <div class="ring-notch" style="--n:1"></div>
+          <div class="ring-notch" style="--n:2"></div>
+          <div class="ring-notch" style="--n:3"></div>
+          <div class="ring-notch" style="--n:4"></div>
+          <div class="ring-notch" style="--n:5"></div>
+          <div class="ring-notch" style="--n:6"></div>
+          <div class="ring-notch" style="--n:7"></div>
+          <div class="ring-notch" style="--n:8"></div>
+          <div class="ring-notch" style="--n:9"></div>
+          <div class="ring-notch" style="--n:10"></div>
+          <div class="ring-notch" style="--n:11"></div>
+        </div>
+
+        <!-- SVG Progress Ring -->
+        <svg class="progress-ring" viewBox="0 0 360 360" aria-hidden="true">
+          <defs>
+            <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#00F5FF"/>
+              <stop offset="50%" stop-color="#A855F7"/>
+              <stop offset="100%" stop-color="#00F5FF"/>
+            </linearGradient>
+            <filter id="ringGlow">
+              <feGaussianBlur stdDeviation="3" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+          <!-- Background track -->
+          <circle class="ring-track" cx="180" cy="180" r="162" />
+          <!-- Progress arc -->
+          <circle class="ring-progress" id="ring-progress" cx="180" cy="180" r="162"
+            stroke="url(#ringGrad)" filter="url(#ringGlow)" />
+        </svg>
+
+        <!-- Inner dial -->
+        <div class="watch-dial" id="watch-dial">
+          <!-- Glass shine -->
+          <div class="dial-shine" aria-hidden="true"></div>
+
+          <!-- Brand label -->
+          <div class="dial-brand" aria-hidden="true">TIMEPRO</div>
+
+          <!-- Digital Display -->
+          <div class="timer-display" id="timer-display" aria-label="Elapsed time" aria-live="off">
+            <div class="timer-row">
+              <span class="time-unit" id="t-hours">00</span>
+              <span class="time-sep">:</span>
+              <span class="time-unit" id="t-minutes">00</span>
+            </div>
+            <div class="timer-row">
+              <span class="time-unit" id="t-seconds">00</span>
+              <span class="time-sep time-sep-sm">:</span>
+              <span class="time-unit time-unit-ms" id="t-ms">00</span>
+            </div>
+          </div>
+
+          <!-- Status badge -->
+          <div class="status-badge" id="status-badge" aria-live="polite">
+            <span class="status-dot" id="status-dot" aria-hidden="true"></span>
+            <span id="status-text">READY</span>
+          </div>
+
+          <!-- Lap counter inside dial -->
+          <div class="dial-lap-count" id="dial-lap-count" aria-hidden="true">
+            <span id="dial-lap-num">0</span>
+            <span class="dial-lap-label">LAPS</span>
+          </div>
+        </div>
+
+        <!-- Tick marks inside watch -->
+        <div class="tick-marks" aria-hidden="true">
+          <div class="tick major" style="--r: 0deg"></div>
+          <div class="tick" style="--r: 30deg"></div>
+          <div class="tick" style="--r: 60deg"></div>
+          <div class="tick major" style="--r: 90deg"></div>
+          <div class="tick" style="--r: 120deg"></div>
+          <div class="tick" style="--r: 150deg"></div>
+          <div class="tick major" style="--r: 180deg"></div>
+          <div class="tick" style="--r: 210deg"></div>
+          <div class="tick" style="--r: 240deg"></div>
+          <div class="tick major" style="--r: 270deg"></div>
+          <div class="tick" style="--r: 300deg"></div>
+          <div class="tick" style="--r: 330deg"></div>
+        </div>
+      </div>
+
+      <!-- ─── CONTROL BUTTONS ─── -->
+      <div class="controls" role="group" aria-label="Stopwatch Controls">
+
+        <!-- Row 1: Primary actions -->
+        <div class="btn-row btn-row-primary">
+          <button class="pill-btn btn-start" id="btn-start" aria-label="Start stopwatch" title="Start (Space)">
+            <span class="btn-ripple" aria-hidden="true"></span>
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            START
+          </button>
+
+          <button class="pill-btn btn-pause hidden" id="btn-pause" aria-label="Pause stopwatch" title="Pause (Space)">
+            <span class="btn-ripple" aria-hidden="true"></span>
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+            PAUSE
+          </button>
+
+          <button class="pill-btn btn-resume hidden" id="btn-resume" aria-label="Resume stopwatch" title="Resume (Space)">
+            <span class="btn-ripple" aria-hidden="true"></span>
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            RESUME
+          </button>
+
+          <button class="pill-btn btn-lap" id="btn-lap" aria-label="Record lap" title="Lap (L)" disabled>
+            <span class="btn-ripple" aria-hidden="true"></span>
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l2 2"/></svg>
+            LAP
+          </button>
+        </div>
+
+        <!-- Row 2: Secondary actions -->
+        <div class="btn-row btn-row-secondary">
+          <button class="pill-btn btn-reset btn-sm" id="btn-reset" aria-label="Reset stopwatch" title="Reset (R)" disabled>
+            <span class="btn-ripple" aria-hidden="true"></span>
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4.49"/></svg>
+            RESET
+          </button>
+
+          <button class="pill-btn btn-clear btn-sm" id="btn-clear" aria-label="Clear lap history" title="Clear (C)" disabled>
+            <span class="btn-ripple" aria-hidden="true"></span>
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+            CLEAR
+          </button>
+
+          <button class="pill-btn btn-export btn-sm" id="btn-export" aria-label="Export lap history" title="Export" disabled>
+            <span class="btn-ripple" aria-hidden="true"></span>
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            EXPORT
+          </button>
+        </div>
+      </div>
+
+      <!-- ─── LAP HISTORY PANEL ─── -->
+      <div class="lap-history-panel glass-panel" id="lap-history" aria-label="Lap History">
+        <div class="panel-header">
+          <div class="panel-header-left">
+            <span class="panel-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l2 2"/></svg>
+            </span>
+            <h2 class="panel-title">Lap History</h2>
+          </div>
+          <span class="lap-badge" id="lap-count-badge">0 Laps</span>
+        </div>
+
+        <div class="lap-scroll-area" id="lap-scroll-area">
+          <!-- Empty State -->
+          <div class="lap-empty" id="lap-empty">
+            <div class="lap-empty-icon" aria-hidden="true">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+                <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+              </svg>
+            </div>
+            <p>No laps recorded yet.</p>
+            <p class="lap-empty-sub">Press <kbd>L</kbd> or click LAP while running.</p>
+          </div>
+
+          <!-- Lap List -->
+          <ul class="lap-list" id="lap-list" role="list" aria-label="Recorded laps"></ul>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ─────────────────────────────────────────────────────────
+         RIGHT SIDEBAR
+    ───────────────────────────────────────────────────────── -->
+    <aside class="sidebar sidebar-right" id="statistics" aria-label="Statistics and Theme Selector">
+
+      <!-- Statistics Panel -->
+      <div class="glass-panel" id="stats-panel">
+        <div class="panel-header">
+          <span class="panel-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          </span>
+          <h2 class="panel-title">Statistics</h2>
+        </div>
+
+        <!-- Animated Line Chart -->
+        <div class="chart-container" aria-label="Lap performance chart">
+          <canvas id="lap-chart" aria-label="Lap time chart"></canvas>
+          <div class="chart-empty" id="chart-empty">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            <p>Record laps to see chart</p>
+          </div>
+        </div>
+
+        <!-- Stat Cards -->
+        <div class="stat-cards">
+          <div class="stat-card">
+            <span class="sc-label">Best Lap</span>
+            <span class="sc-value accent-cyan" id="sc-best">—</span>
+          </div>
+          <div class="stat-card">
+            <span class="sc-label">Fastest Split</span>
+            <span class="sc-value accent-purple" id="sc-split">—</span>
+          </div>
+          <div class="stat-card">
+            <span class="sc-label">Avg Pace</span>
+            <span class="sc-value accent-green" id="sc-avg">—</span>
+          </div>
+          <div class="stat-card">
+            <span class="sc-label">Total Time</span>
+            <span class="sc-value" id="sc-total">—</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Theme Selector -->
+      <div class="glass-panel" id="themes" aria-label="Theme Selector">
+        <div class="panel-header">
+          <span class="panel-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          </span>
+          <h2 class="panel-title">Color Theme</h2>
+        </div>
+        <div class="theme-swatches" role="radiogroup" aria-label="Select color theme">
+          <button class="theme-swatch active" data-color-theme="cyan-purple" aria-label="Cyan Purple theme" aria-pressed="true">
+            <span class="swatch-dot" style="background: linear-gradient(135deg,#00F5FF,#A855F7)"></span>
+            <span>Cyberpunk</span>
+          </button>
+          <button class="theme-swatch" data-color-theme="blue-cyan" aria-label="Blue Cyan theme" aria-pressed="false">
+            <span class="swatch-dot" style="background: linear-gradient(135deg,#3B82F6,#06B6D4)"></span>
+            <span>Ocean</span>
+          </button>
+          <button class="theme-swatch" data-color-theme="green-teal" aria-label="Green Teal theme" aria-pressed="false">
+            <span class="swatch-dot" style="background: linear-gradient(135deg,#10B981,#06B6D4)"></span>
+            <span>Matrix</span>
+          </button>
+          <button class="theme-swatch" data-color-theme="orange-pink" aria-label="Orange Pink theme" aria-pressed="false">
+            <span class="swatch-dot" style="background: linear-gradient(135deg,#F97316,#EC4899)"></span>
+            <span>Sunset</span>
+          </button>
+          <button class="theme-swatch" data-color-theme="gold-red" aria-label="Gold Red theme" aria-pressed="false">
+            <span class="swatch-dot" style="background: linear-gradient(135deg,#EAB308,#EF4444)"></span>
+            <span>Inferno</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- About Panel -->
+      <div class="glass-panel" id="about" aria-label="About TIMEPRO">
+        <div class="panel-header">
+          <span class="panel-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          </span>
+          <h2 class="panel-title">About</h2>
+        </div>
+        <p class="about-text">
+          TIMEPRO is a world-class futuristic stopwatch engineered for precision, aesthetics, and performance.
+        </p>
+        <div class="tech-stack">
+          <span class="tech-badge">HTML5</span>
+          <span class="tech-badge">CSS3</span>
+          <span class="tech-badge">JavaScript ES6+</span>
+          <span class="tech-badge">Web Audio API</span>
+          <span class="tech-badge">Canvas API</span>
+        </div>
+        <div class="about-version">v2.0.0 · 2026</div>
+      </div>
+
+    </aside>
+
+  </main>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       EXPORT MODAL
+  ═══════════════════════════════════════════════════════════════ -->
+  <div class="modal-overlay hidden" id="export-modal" role="dialog" aria-modal="true" aria-labelledby="export-modal-title">
+    <div class="modal-box glass-panel">
+      <div class="modal-header">
+        <h3 id="export-modal-title">Export Lap History</h3>
+        <button class="icon-btn modal-close" id="export-modal-close" aria-label="Close export modal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <p class="modal-desc">Choose your preferred export format:</p>
+      <div class="export-options">
+        <button class="pill-btn btn-export-csv" id="btn-export-csv">
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+          Export CSV
+        </button>
+        <button class="pill-btn btn-export-txt" id="btn-export-txt">
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          Export TXT
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
